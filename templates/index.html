@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}Bird Species Identification System{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gray-200 pb-4">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-gray-900">Dashboard</h1>
+            <p class="text-sm text-gray-500">Run convolutional neural network models to identify bird species from photographs.</p>
+        </div>
+        <!-- Quick Status Badge -->
+        <div class="mt-2 md:mt-0 flex items-center space-x-2 bg-green-50 border border-green-200 px-3 py-1.5 rounded-full text-xs font-semibold text-green-700">
+            <span class="h-2 w-2 rounded-full bg-green-500 animate-pulse"></span>
+            <span>Classification System: Active</span>
+        </div>
+    </div>
+
+    <!-- Alert / Status Banners -->
+    {% if success_message %}
+    <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded-r-md shadow-sm transition-all duration-300">
+        <div class="flex">
+            <div class="flex-shrink-0">
+                <svg class="h-5 w-5 text-green-500" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                </svg>
+            </div>
+            <div class="ml-3 flex-1 flex justify-between items-center">
+                <p class="text-sm font-medium text-green-800" id="successBanner">{{ success_message }}</p>
+                {% if image_path %}
+                <a href="{{ image_path }}" target="_blank" class="text-xs font-semibold text-green-700 hover:text-green-600 underline ml-4 whitespace-nowrap">View Uploaded Image</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if error_message %}
+    <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-md shadow-sm">
+        <div class="flex">
+            <div class="flex-shrink-0">
+                <svg class="h-5 w-5 text-red-500" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                </svg>
+            </div>
+            <div class="ml-3">
+                <p class="text-sm font-medium text-red-800" id="errorBanner">{{ error_message }}</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Two-Column Grid Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        
+        <!-- Left 2 Columns: Prediction Form Card -->
+        <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-5 border-b border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-900">Run Inference Model</h2>
+                <p class="mt-1 text-sm text-gray-500">Provide an image file and select the target network architecture.</p>
+            </div>
+            
+            <form id="uploadForm" action="/predict" method="POST" enctype="multipart/form-data" class="p-6 space-y-6">
+                <!-- File Upload Box -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Upload Bird Image</label>
+                    <div id="dropzone" class="relative group flex justify-center px-6 pt-8 pb-8 border-2 border-gray-300 border-dashed rounded-xl hover:border-green-500 hover:bg-green-50/5 transition-all cursor-pointer duration-200">
+                        <div class="space-y-2 text-center">
+                            <!-- Icon -->
+                            <div class="bg-gray-50 p-3 rounded-full inline-block text-gray-400 group-hover:text-green-600 group-hover:bg-green-50 transition-colors duration-200">
+                                <svg class="h-8 w-8" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                                    <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </div>
+                            <div class="flex text-sm text-gray-600 justify-center">
+                                <span class="relative font-semibold text-green-600 hover:text-green-500 transition-colors">
+                                    <span>Choose File</span>
+                                </span>
+                                <p class="pl-1">or drag and drop here</p>
+                            </div>
+                            <p class="text-xs text-gray-400">PNG, JPG, JPEG, WEBP files up to 10MB</p>
+                            <!-- Real file input hidden -->
+                            <input id="fileInput" name="file" type="file" accept=".png, .jpg, .jpeg, .webp" class="sr-only">
+                        </div>
+                    </div>
+                    <!-- Client-Side validation error message -->
+                    <p id="validationError" class="mt-2.5 text-sm text-red-600 hidden font-medium"></p>
+                </div>
+
+                <!-- Enhanced Image Preview Container -->
+                <div id="imagePreviewContainer" class="hidden flex-col sm:flex-row border border-gray-200 rounded-xl p-4 bg-gray-50/50 sm:items-center space-y-4 sm:space-y-0 sm:space-x-4">
+                    <div class="relative max-w-[140px] flex-shrink-0 bg-white p-1 rounded-lg border border-gray-200 shadow-sm">
+                        <img id="imagePreview" src="#" alt="Preview" class="h-24 w-full object-contain rounded-md">
+                    </div>
+                    <div class="flex-grow min-w-0">
+                        <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">File Selected</span>
+                        <h4 id="imageFilename" class="text-sm font-semibold text-gray-900 truncate mt-0.5">filename.png</h4>
+                        <div class="mt-2 flex space-x-4 text-xs text-gray-500">
+                            <span>Dimensions: <span id="previewDimensions" class="font-medium text-gray-700">Loading...</span></span>
+                        </div>
+                    </div>
+                    <div class="flex-shrink-0 self-start sm:self-center">
+                        <button type="button" id="removeImageBtn" class="inline-flex items-center px-3 py-1.5 border border-red-200 text-xs font-medium rounded-lg text-red-600 bg-white hover:bg-red-50 hover:border-red-300 focus:outline-none transition-colors duration-150">
+                            <svg class="-ml-0.5 mr-1.5 h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                            Remove
+                        </button>
+                    </div>
+                </div>
+
+                <!-- CNN Model Dropdown -->
+                <div>
+                    <label for="modelSelect" class="block text-sm font-semibold text-gray-700 mb-1.5">Select CNN Model</label>
+                    <select id="modelSelect" name="model" class="block w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-gray-900 shadow-sm focus:border-green-500 focus:outline-none focus:ring-1 focus:ring-green-500 sm:text-sm transition-all duration-150">
+                        {% for model in models %}
+                            <option value="{{ model }}" {% if model == 'resnet50' %}selected{% endif %}>
+                                {% if model == 'vgg16' %}
+                                    VGG16 (Very Deep Convolutional Network - 16 Layers)
+                                {% elif model == 'resnet50' %}
+                                    ResNet50 (Residual Deep Learning - 50 Layers)
+                                {% elif model == 'efficientnetb3' %}
+                                    EfficientNetB3 (State-of-the-Art Compound Scaling)
+                                {% else %}
+                                    {{ model | upper }} Model
+                                {% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Predict Button -->
+                <div class="flex justify-center pt-2">
+                    <button type="submit" id="predictBtn" {% if not image_path %}disabled{% endif %} class="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-semibold rounded-lg text-white bg-green-600 hover:bg-green-700 disabled:bg-green-300 disabled:opacity-75 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 shadow-sm w-full sm:w-auto min-w-[220px] transition-all duration-150">
+                        <!-- Loading Spinner -->
+                        <svg id="spinner" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white hidden" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span id="btnText">Predict Species</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Right 1 Column: Information Sidebar -->
+        <div class="space-y-6 lg:col-span-1">
+            
+            <!-- System Parameters Card -->
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+                <h3 class="font-semibold text-gray-900 border-b border-gray-100 pb-3">System Specifications</h3>
+                <dl class="mt-4 space-y-3.5 text-xs">
+                    <div class="flex justify-between">
+                        <dt class="text-gray-500">Framework</dt>
+                        <dd class="font-semibold text-gray-800">TensorFlow / Keras</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-gray-500">Host Engine</dt>
+                        <dd class="font-semibold text-gray-800">Python / Flask</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-gray-500">Model Precision</dt>
+                        <dd class="font-semibold text-gray-800">FP32 Single-Precision</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-gray-500">Resolution Targets</dt>
+                        <dd class="font-semibold text-gray-800">224px / 300px</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-gray-500">Total Bird Species</dt>
+                        <dd class="font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-full border border-green-100">200 Classes</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <!-- Model Reference Guide -->
+            <div id="about-section" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+                <h3 class="font-semibold text-gray-900 border-b border-gray-100 pb-3">Model References</h3>
+                <div class="mt-4 space-y-4 text-xs leading-relaxed">
+                    <div class="space-y-1">
+                        <h4 class="font-semibold text-gray-900 flex items-center">
+                            <span class="h-1.5 w-1.5 rounded-full bg-blue-500 mr-2"></span>VGG16 Model
+                        </h4>
+                        <p class="text-gray-600 pl-3.5">Standard 16-layer network designed by Visual Geometry Group (Oxford). Excellent, simple feature extraction utilizing stacked 3x3 convolution layers.</p>
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="font-semibold text-gray-900 flex items-center">
+                            <span class="h-1.5 w-1.5 rounded-full bg-green-500 mr-2"></span>ResNet50 Model
+                        </h4>
+                        <p class="text-gray-600 pl-3.5">A 50-layer Residual Network using "skip connections" to prevent gradient degradation, allowing highly accurate deep spatial representation learning.</p>
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="font-semibold text-gray-900 flex items-center">
+                            <span class="h-1.5 w-1.5 rounded-full bg-purple-500 mr-2"></span>EfficientNetB3
+                        </h4>
+                        <p class="text-gray-600 pl-3.5">Uses compound scaling to balance depth, width, and resolution. Achieving state-of-the-art accuracy with significantly fewer parameters.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
